@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   KEYFRAMES
+───────────────────────────────────────────────────────────────────────────── */
+
+/* Firefly drift — complex Lissajous-ish path */
+@keyframes fly-drift {
+  0%   { transform: translate(0, 0)                    scale(0.6);  opacity: 0; }
+  8%   { opacity: var(--peak, 0.85); }
+  25%  { transform: translate(calc(var(--fdx)*0.35), calc(var(--fdy)*0.28)) scale(1.1); }
+  50%  { transform: translate(calc(var(--fdx)*0.72), calc(var(--fdy)*0.55)) scale(0.9); }
+  75%  { transform: translate(calc(var(--fdx)*1.05), calc(var(--fdy)*0.85)) scale(1.05); }
+  90%  { opacity: var(--peak, 0.85); }
+  100% { transform: translate(calc(var(--fdx)*1.3), calc(var(--fdy)*1.2))   scale(0.5);  opacity: 0; }
+}
+
+/* Firefly inner pulse */
+@keyframes fly-pulse {
+  0%, 100% { transform: scale(1);   opacity: 0.7; }
+  50%       { transform: scale(1.6); opacity: 0.2; }
+}
+
+/* Spore rising */
+@keyframes spore-float {
+  0%   { transform: translate(0, 0)                   scale(0.35) rotate(0deg);   opacity: 0; }
+  12%  { opacity: 0.9; }
+  100% { transform: translate(var(--sx, 0), -300px)   scale(1.1)  rotate(400deg); opacity: 0; }
+}
+
+/* Particle burst */
+@keyframes particle-fly {
+  0%   { transform: translate(0, 0) scale(1);   opacity: 1; }
+  100% { transform: translate(calc(cos(var(--angle, 0rad)) * var(--dist, 40px)),
+                               calc(sin(var(--angle, 0rad)) * var(--dist, 40px))) scale(0.1);
+         opacity: 0; }
+}
+
+/* Actually use CSS custom-prop sin/cos via a simpler approach */
+@keyframes particle-fly {
+  0%   { transform: translate(0px, 0px)          scale(1.2); opacity: 1;   }
+  40%  {                                           opacity: 0.8; }
+  100% { transform: translate(var(--px, 40px), var(--py, -50px)) scale(0.1); opacity: 0; }
+}
+
+/* Sway (trees, houses) */
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50%       { transform: rotate(2deg);  }
+}
+
+@keyframes sway-gentle {
+  0%, 100% { transform: rotate(-1deg); }
+  50%       { transform: rotate(1deg);  }
+}
+
+/* Fog drift */
+@keyframes fog-drift {
+  from { transform: translateX(-12%) scaleX(1);    opacity: 0.7; }
+  to   { transform: translateX(12%)  scaleX(1.06); opacity: 1;   }
+}
+
+/* Fairy float (idle bob) */
+@keyframes fairy-float {
+  0%, 100% { transform: translateY(0px)   rotate(-2deg); }
+  33%       { transform: translateY(-8px)  rotate(1deg);  }
+  66%       { transform: translateY(-4px)  rotate(-1deg); }
+}
+
+/* Fairy roam (ambient drift across scene) */
+@keyframes fairy-roam {
+  0%   { transform: translate(0px, 0px)     rotate(0deg);  }
+  20%  { transform: translate(35px, -20px)  rotate(8deg);  }
+  40%  { transform: translate(60px, 10px)   rotate(-5deg); }
+  60%  { transform: translate(20px, -35px)  rotate(10deg); }
+  80%  { transform: translate(-20px, -15px) rotate(-8deg); }
+  100% { transform: translate(0px, 0px)     rotate(0deg);  }
+}
+
+/* Pulse aura (hidden fairy hint) */
+@keyframes pulse-aura {
+  0%, 100% { transform: scale(0.85); opacity: 0.4; }
+  50%       { transform: scale(1.25); opacity: 0.85; }
+}
+
+/* Hop upward (fairy pop from house / firefly collect) */
+@keyframes hop-up {
+  0%   { transform: translate(-50%, -50%) scale(0.4) rotate(-15deg); opacity: 0; }
+  20%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(5deg); }
+  70%  { transform: translate(-50%, calc(-50% - 55px)) scale(0.9) rotate(-8deg); opacity: 0.9; }
+  100% { transform: translate(-50%, calc(-50% - 100px)) scale(0.3); opacity: 0; }
+}
+
+/* Butterfly roam */
+@keyframes butterfly-roam {
+  0%   { transform: translate(0, 0)    rotate(0deg);  }
+  25%  { transform: translate(80px, -40px)  rotate(15deg); }
+  50%  { transform: translate(160px, -10px) rotate(-10deg); }
+  75%  { transform: translate(80px, 20px)   rotate(8deg);  }
+  100% { transform: translate(0, 0)    rotate(0deg);  }
+}
+
+/* Twinkle (stars) */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.4; transform: scale(1);   }
+  50%       { opacity: 1;   transform: scale(1.6); }
+}
+
+/* Moon glow pulse */
+@keyframes moon-glow {
+  0%, 100% { filter: drop-shadow(0 0 20px rgba(255,248,200,0.6)); }
+  50%       { filter: drop-shadow(0 0 40px rgba(255,255,220,0.95)); }
+}
+
+/* Sun glow */
+@keyframes sun-glow {
+  0%, 100% { filter: drop-shadow(0 0 30px rgba(255,220,100,0.8)); }
+  50%       { filter: drop-shadow(0 0 60px rgba(255,240,180,1)); }
+}
+
+/* Cloud drift */
+@keyframes cloud-drift {
+  from { transform: translateX(-250px); }
+  to   { transform: translateX(calc(100vw + 250px)); }
+}
+
+/* Door light pulse */
+@keyframes door-pulse {
+  0%, 100% { opacity: 0.6; transform: scaleX(1);    }
+  50%       { opacity: 1;   transform: scaleX(1.15); }
+}
+
+/* Shimmer text */
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* Ripple ring */
+@keyframes ripple-out {
+  0%   { transform: scale(0.5); opacity: 0.7; }
+  100% { transform: scale(2.5); opacity: 0;   }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   UTILITY CLASSES
+───────────────────────────────────────────────────────────────────────────── */
+
+/* Shimmer gradient text */
+.shimmer-text {
+  background: linear-gradient(
+    90deg,
+    #fef3c7 0%, #fde68a 22%, #fffbe6 48%, #fde68a 74%, #fef3c7 100%
+  );
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmer 5s linear infinite;
+}
+
+/* Pulse-aura utility */
+.pulse-glow {
+  animation: pulse-aura 2.8s ease-in-out infinite;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   REDUCED MOTION
+───────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

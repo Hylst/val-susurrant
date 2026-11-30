@@ -1,0 +1,5 @@
+Cormorant Garamond et Quintessential sont distribuees sous SIL Open Font License 1.1.
+Sources :
+- https://fonts.google.com/specimen/Cormorant+Garamond
+- https://fonts.google.com/specimen/Quintessential
+Fichiers woff2 servis en local, sous-ensembles latin et latin-ext.
