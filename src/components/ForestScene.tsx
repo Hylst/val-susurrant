@@ -142,7 +142,7 @@ export function OakTree({ scale = 1, style }: { scale?: number; style?: CSSPrope
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Fern — with detailed frond geometry
+// Fern - with detailed frond geometry
 // ─────────────────────────────────────────────────────────────────────────────
 export function Fern({ scale = 1, style }: { scale?: number; style?: CSSProperties }) {
   return (
@@ -226,7 +226,7 @@ export function Acorn({ scale = 1, style }: { scale?: number; style?: CSSPropert
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MushroomCluster — mini toadstool trio
+// MushroomCluster - mini toadstool trio
 // ─────────────────────────────────────────────────────────────────────────────
 export function MushroomCluster({ scale = 1, style }: { scale?: number; style?: CSSProperties }) {
   const shrooms = [
@@ -338,7 +338,7 @@ function darken(hex: string, amount: number): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Stone — mossy rock
+// Stone - mossy rock
 // ─────────────────────────────────────────────────────────────────────────────
 export function Stone({ scale = 1, style }: { scale?: number; style?: CSSProperties }) {
   return (
@@ -364,7 +364,7 @@ export function Stone({ scale = 1, style }: { scale?: number; style?: CSSPropert
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TinyFairy — detailed sprite with animated wing shimmer
+// TinyFairy - detailed sprite with animated wing shimmer
 // ─────────────────────────────────────────────────────────────────────────────
 export function TinyFairy({
   scale = 1, glowColor = "#fcd34d", style,
@@ -468,7 +468,7 @@ export function TinyFairy({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GrassTuft — detailed grass blades
+// GrassTuft - detailed grass blades
 // ─────────────────────────────────────────────────────────────────────────────
 export function GrassTuft({ scale = 1, style }: { scale?: number; style?: CSSProperties }) {
   const blades = [
@@ -500,7 +500,7 @@ export function GrassTuft({ scale = 1, style }: { scale?: number; style?: CSSPro
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MushroomLamp — glowing path-lamp
+// MushroomLamp - glowing path-lamp
 // ─────────────────────────────────────────────────────────────────────────────
 export function MushroomLamp({ scale = 1, style }: { scale?: number; style?: CSSProperties }) {
   return (
@@ -553,7 +553,7 @@ export function MushroomLamp({ scale = 1, style }: { scale?: number; style?: CSS
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Log — mossy fallen trunk
+// Log - mossy fallen trunk
 // ─────────────────────────────────────────────────────────────────────────────
 export function FallenLog({ scale = 1, style }: { scale?: number; style?: CSSProperties }) {
   return (
@@ -587,7 +587,7 @@ export function FallenLog({ scale = 1, style }: { scale?: number; style?: CSSPro
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Butterfly — animated sprite
+// Butterfly - animated sprite
 // ─────────────────────────────────────────────────────────────────────────────
 export function Butterfly({ scale = 1, color = "#f472b6", style }: { scale?: number; color?: string; style?: CSSProperties }) {
   return (

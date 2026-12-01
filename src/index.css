@@ -4,7 +4,7 @@
    KEYFRAMES
 ───────────────────────────────────────────────────────────────────────────── */
 
-/* Firefly drift — complex Lissajous-ish path */
+/* Firefly drift - complex Lissajous-ish path */
 @keyframes fly-drift {
   0%   { transform: translate(0, 0)                    scale(0.6);  opacity: 0; }
   8%   { opacity: var(--peak, 0.85); }
@@ -164,6 +164,20 @@
   animation: pulse-aura 2.8s ease-in-out infinite;
 }
 
+/* Zones de touche élargies sans changer le visuel */
+.firefly-hit::before,
+.fairy-hit::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 999px;
+}
+
+.firefly-hit,
+.fairy-hit {
+  touch-action: manipulation;
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
    REDUCED MOTION
 ───────────────────────────────────────────────────────────────────────────── */
@@ -171,5 +185,11 @@
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  /* Sans animation, les lucioles resteraient invisibles */
+  .firefly-hit {
+    animation: none !important;
+    opacity: 0.9 !important;
   }
 }

@@ -18,21 +18,49 @@ type Particle = { id: number; x: number; y: number; color: string; angle: number
 type FairyHop = { id: number; x: number; y: number; color: string };
 type HiddenFairy = { id: number; left: string; top: string; scale: number; glow: string; found: boolean; name: string; poem: string };
 
+// ─── Sauvegarde locale ───────────────────────────────────────────────────────
+const SAVE_KEY = "val-susurrant:v1";
+
+type SaveState = {
+  found: number[];
+  lucioles: number;
+  night: boolean;
+  victory: boolean;
+};
+
+function readSave(): SaveState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Partial<SaveState>;
+    return {
+      found: Array.isArray(data.found)
+        ? data.found.filter((id): id is number => Number.isInteger(id) && id >= 1 && id <= HIDDEN_FAIRIES.length)
+        : [],
+      lucioles: typeof data.lucioles === "number" && data.lucioles >= 0 ? Math.floor(data.lucioles) : 0,
+      night: typeof data.night === "boolean" ? data.night : true,
+      victory: data.victory === true,
+    };
+  } catch { return null; }
+}
+
 // ─── Static data ─────────────────────────────────────────────────────────────
 const SPORE_COLORS = ["#fff7b8","#d8f5b8","#b8e8ff","#f5b8e8","#ffe0b8"];
 
 const HIDDEN_FAIRIES: HiddenFairy[] = [
-  { id:1, left:"14%",  top:"38%", scale:0.65, glow:"#fcd34d", found:false, name:"Lumière",
+  { id:1, left:"14%",  top:"54%", scale:0.65, glow:"#fcd34d", found:false, name:"Lumière",
     poem:"Lumière tisse des fils d'or entre les branches, guidant les rêves perdus vers l'aube." },
-  { id:2, left:"81%",  top:"32%", scale:0.6,  glow:"#c084fc", found:false, name:"Étoile",
+  { id:2, left:"81%",  top:"48%", scale:0.6,  glow:"#c084fc", found:false, name:"Étoile",
     poem:"Étoile sème des poussières de nuit sur les pétales endormis, murmurant des secrets aux pierres." },
-  { id:3, left:"47%",  top:"22%", scale:0.55, glow:"#67e8f9", found:false, name:"Brume",
+  { id:3, left:"47%",  top:"52%", scale:0.55, glow:"#67e8f9", found:false, name:"Brume",
     poem:"Brume enveloppe le val de voiles oubliés, là où le silence a une couleur." },
-  { id:4, left:"63%",  top:"44%", scale:0.6,  glow:"#fda4af", found:false, name:"Rose",
+  { id:4, left:"63%",  top:"60%", scale:0.6,  glow:"#fda4af", found:false, name:"Rose",
     poem:"Rose cueille les soupirs du crépuscule et les transforme en parfum de magie douce." },
-  { id:5, left:"30%",  top:"30%", scale:0.65, glow:"#86efac", found:false, name:"Mousse",
+  { id:5, left:"30%",  top:"56%", scale:0.65, glow:"#86efac", found:false, name:"Mousse",
     poem:"Mousse garde la mémoire des pluies anciennes, là où chaque goutte est une histoire." },
 ];
+
+const SAVED = readSave();
 
 const HOUSES = [
   { cap:"#e8394a", dark:"#7a1a2a", stem:"#fff0d0", win:"#ffe066", size:220, spots:7, hopper:true,
@@ -79,6 +107,17 @@ function makeSpores(n: number): Spore[] {
 }
 
 // ─── Hooks ───────────────────────────────────────────────────────────────────
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 639px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = () => setNarrow(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return narrow;
+}
+
 function useParticles() {
   const [particles, setParticles] = useState<Particle[]>([]);
   const pid = useRef(0);
@@ -279,11 +318,13 @@ function FireflyLayer({
   return (
     <div className="absolute inset-0" style={{pointerEvents:"none"}}>
       {flies.map(f => (
-        <div
+        <button
           key={f.id}
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
           onClick={e => onCatch(e, f.id)}
-          title="Attrape-moi !"
-          className="absolute cursor-pointer rounded-full"
+          className="firefly-hit absolute cursor-pointer rounded-full"
           style={{
             left:`${f.left}%`, top:`${f.top}%`,
             width:f.size, height:f.size,
@@ -296,11 +337,10 @@ function FireflyLayer({
             transition:"transform 0.15s",
           }}
         >
-          {/* Trailing glow */}
-          <div className="absolute inset-[-8px] rounded-full"
+          <span aria-hidden="true" className="absolute inset-[-8px] rounded-full"
             style={{background:`radial-gradient(circle, rgba(252,211,77,0.18), transparent 75%)`,
               animation:`fly-pulse ${1.5+f.size*0.15}s ease-in-out infinite`}}/>
-        </div>
+        </button>
       ))}
     </div>
   );
@@ -314,9 +354,9 @@ function HiddenFairySpot({
     <button
       onClick={() => !fairy.found && onFind(fairy.id)}
       disabled={fairy.found}
-      className="absolute focus:outline-none group"
+      className="fairy-hit absolute z-10 focus:outline-none group disabled:cursor-default"
       style={{ left:fairy.left, top:fairy.top }}
-      aria-label={`Fée cachée : ${fairy.name}`}
+      aria-label={fairy.found ? `Fée trouvée : ${fairy.name}` : `Chercher la fée ${fairy.name}`}
     >
       <div className="relative">
         {/* Hint shimmer */}
@@ -356,11 +396,17 @@ function LoreCard({ name, family, lore, onClose }: { name:string; family:string;
 
 // ─── FairyPoem overlay ─────────────────────────────────────────────────────────
 function FairyPoemOverlay({ fairy, onClose }: { fairy:HiddenFairy; onClose:()=>void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm"
+      role="dialog" aria-modal="true" aria-label={`Fée découverte : ${fairy.name}`}
       onClick={onClose}>
       <div
-        className="relative max-w-sm rounded-3xl border border-white/25 bg-gradient-to-br from-black/70 via-purple-950/60 to-black/70 p-8 text-center shadow-2xl"
+        className="relative mx-4 w-full max-w-sm rounded-3xl border border-white/25 bg-gradient-to-br from-black/70 via-purple-950/60 to-black/70 p-8 text-center shadow-2xl"
         style={{fontFamily:"'Cormorant Garamond', serif"}}
         onClick={e=>e.stopPropagation()}
       >
@@ -382,11 +428,17 @@ function FairyPoemOverlay({ fairy, onClose }: { fairy:HiddenFairy; onClose:()=>v
 
 // ─── Victory screen ────────────────────────────────────────────────────────────
 function VictoryOverlay({ count, onClose }: { count:number; onClose:()=>void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      role="dialog" aria-modal="true" aria-label="Toutes les fées trouvées"
       onClick={onClose}>
       <div
-        className="relative max-w-md rounded-3xl border border-yellow-200/30 bg-gradient-to-br from-black/80 via-emerald-950/70 to-black/80 p-10 text-center shadow-2xl"
+        className="relative mx-4 w-full max-w-md rounded-3xl border border-yellow-200/30 bg-gradient-to-br from-black/80 via-emerald-950/70 to-black/80 p-8 text-center shadow-2xl sm:p-10"
         style={{fontFamily:"'Cormorant Garamond', serif"}}
         onClick={e=>e.stopPropagation()}
       >
@@ -420,30 +472,31 @@ function AudioPanel({ audioOn, musicOn, sfxOn, onToggleAudio, onToggleMusic, onT
   vol:number; onVol:(v:number)=>void;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-2xl border border-white/15 bg-black/50 p-3 backdrop-blur-md text-xs text-yellow-100"
+    <div className="flex flex-col gap-1 rounded-2xl border border-white/15 bg-black/50 p-2 backdrop-blur-md text-[11px] text-yellow-100 sm:p-3 sm:text-xs"
       style={{fontFamily:"'Cormorant Garamond', serif"}}>
-      <button onClick={onToggleAudio}
-        className="flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-white/10 transition">
+      <button onClick={onToggleAudio} aria-pressed={audioOn} aria-label={audioOn ? "Couper le son" : "Activer le son"}
+        className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-white/10 transition">
         <span className="text-base">{audioOn?"🔊":"🔇"}</span>
         <span className="font-semibold tracking-wide">Son</span>
         <span className={`ml-auto h-2 w-2 rounded-full ${audioOn?"bg-emerald-400":"bg-rose-500"}`}/>
       </button>
-      <button onClick={onToggleMusic} disabled={!audioOn}
-        className="flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-white/10 transition disabled:opacity-40">
+      <button onClick={onToggleMusic} disabled={!audioOn} aria-pressed={musicOn && audioOn}
+        className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-white/10 transition disabled:opacity-40">
         <span className="text-base">{musicOn?"🎵":"🎶"}</span>
         <span className="tracking-wide">Musique</span>
         <span className={`ml-auto h-2 w-2 rounded-full ${musicOn&&audioOn?"bg-emerald-400":"bg-rose-500"}`}/>
       </button>
-      <button onClick={onToggleSfx} disabled={!audioOn}
-        className="flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-white/10 transition disabled:opacity-40">
+      <button onClick={onToggleSfx} disabled={!audioOn} aria-pressed={sfxOn && audioOn}
+        className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-white/10 transition disabled:opacity-40">
         <span className="text-base">{sfxOn?"✨":"💤"}</span>
         <span className="tracking-wide">Bruitages</span>
         <span className={`ml-auto h-2 w-2 rounded-full ${sfxOn&&audioOn?"bg-emerald-400":"bg-rose-500"}`}/>
       </button>
       {audioOn && (
-        <div className="flex items-center gap-2 px-3 py-1">
+        <div className="flex items-center gap-2 px-2 py-1">
           <span className="opacity-60">🔉</span>
           <input type="range" min={0} max={1} step={0.02} value={vol}
+            aria-label="Volume général"
             onChange={e=>onVol(parseFloat(e.target.value))}
             className="h-1 w-full accent-yellow-300 cursor-pointer"/>
         </div>
@@ -476,16 +529,19 @@ function LoreTicker() {
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
-  const [isNight, setIsNight]         = useState(true);
+  const narrow = useNarrow();
+  const [isNight, setIsNight]         = useState(SAVED?.night ?? true);
   const [audioOn, setAudioOn]         = useState(false);
   const [vol, setVol]                 = useState(0.72);
-  const [flies, setFlies]             = useState<Firefly[]>(() => makeFireflies(40));
+  const [flies, setFlies]             = useState<Firefly[]>(() => makeFireflies(SAVED?.night === false ? 28 : 40));
   const [spores]                      = useState<Spore[]>(() => makeSpores(28));
-  const [fairies, setFairies]         = useState<HiddenFairy[]>(HIDDEN_FAIRIES);
+  const [fairies, setFairies]         = useState<HiddenFairy[]>(() =>
+    HIDDEN_FAIRIES.map(f => ({ ...f, found: SAVED?.found.includes(f.id) ?? false })));
   const [foundFairy, setFoundFairy]   = useState<HiddenFairy|null>(null);
   const [showVictory, setShowVictory] = useState(false);
+  const [victorySeen, setVictorySeen] = useState(SAVED?.victory ?? false);
   const [fairyHops, setFairyHops]     = useState<FairyHop[]>([]);
-  const [collected, setCollected]     = useState(0);
+  const [collected, setCollected]     = useState(SAVED?.lucioles ?? 0);
   const [loreHouse, setLoreHouse]     = useState<number|null>(null);
   const { particles, burst }          = useParticles();
   const hopId = useRef(0);
@@ -493,13 +549,30 @@ export default function App() {
   // Sync audio volume
   useEffect(() => { audio.setMasterVol(vol); }, [vol]);
 
-  // Victory check
+  // Persistance de la progression
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        found: fairies.filter(f => f.found).map(f => f.id),
+        lucioles: collected,
+        night: isNight,
+        victory: victorySeen,
+      } satisfies SaveState));
+    } catch { /* stockage indisponible : la partie reste jouable */ }
+  }, [fairies, collected, isNight, victorySeen]);
+
+  // Victory check : attendre la fermeture du dernier poème
   const foundCount = fairies.filter(f=>f.found).length;
   useEffect(() => {
-    if (foundCount === HIDDEN_FAIRIES.length && foundCount > 0) {
-      setTimeout(() => { setShowVictory(true); audio.unlockSuccess(); }, 600);
+    if (foundCount === HIDDEN_FAIRIES.length && foundCount > 0 && !victorySeen && !foundFairy) {
+      const t = setTimeout(() => {
+        setVictorySeen(true);
+        setShowVictory(true);
+        audio.unlockSuccess();
+      }, 600);
+      return () => clearTimeout(t);
     }
-  }, [foundCount]);
+  }, [foundCount, victorySeen, foundFairy]);
 
   const enableAudio = useCallback(() => {
     const ok = audio.enable();
@@ -560,12 +633,18 @@ export default function App() {
   }, [burst, loreHouse]);
 
   const resetAll = useCallback(() => {
+    if ((foundCount > 0 || collected > 0) && !window.confirm("Recommencer et effacer la progression enregistrée ?")) return;
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* stockage indisponible */ }
     setFlies(makeFireflies(40));
-    setFairies(HIDDEN_FAIRIES);
+    setFairies(HIDDEN_FAIRIES.map(f => ({ ...f })));
     setCollected(0);
+    setVictorySeen(false);
     setShowVictory(false);
+    setFoundFairy(null);
+    setLoreHouse(null);
+    setIsNight(true);
     audio.chimeArpeggio();
-  }, []);
+  }, [collected, foundCount]);
 
   return (
     <div className={`relative min-h-screen w-full overflow-hidden select-none
@@ -688,13 +767,21 @@ export default function App() {
 
         {/* ── Main interactive houses ── */}
         {HOUSES.map((h,i)=>{
-          const positions = [
-            {left:"11%", bottom:"0%"},
-            {left:"32%", bottom:"0%"},
-            {left:"55%", bottom:"0%"},
-            {right:"10%",bottom:"0%"},
-          ];
+          const positions = narrow
+            ? [
+                {left:"0%",  bottom:"0%"},
+                {left:"26%", bottom:"0%"},
+                {left:"52%", bottom:"0%"},
+                {right:"0%", bottom:"0%"},
+              ]
+            : [
+                {left:"11%", bottom:"0%"},
+                {left:"32%", bottom:"0%"},
+                {left:"55%", bottom:"0%"},
+                {right:"10%",bottom:"0%"},
+              ];
           const pos = positions[i];
+          const size = narrow ? Math.round(h.size * 0.56) : h.size;
           return (
             <div key={i} className="absolute group" style={{...pos}}>
               {/* Lore tooltip */}
@@ -706,18 +793,20 @@ export default function App() {
                 style={{fontFamily:"'Cormorant Garamond', serif"}}>
                 🏠 {h.name}
               </div>
-              <div
-                className="cursor-pointer transition-transform duration-200 hover:-translate-y-1 active:scale-95"
+              <button
+                type="button"
+                aria-label={`Ouvrir la fiche de ${h.name}`}
+                className="block cursor-pointer transition-transform duration-200 hover:-translate-y-1 active:scale-95"
                 style={{animation:`sway ${6+i*0.4}s ease-in-out ${-i*1.2}s infinite`, transformOrigin:"bottom center"}}
                 onClick={(e)=>handleHouseClick(e,i)}
                 onMouseEnter={()=>audio.pop()}
               >
                 <ToadstoolHouse
                   capColor={h.cap} capDark={h.dark} stemColor={h.stem}
-                  windowGlow={h.win} size={h.size} spots={h.spots} hopper={h.hopper}
+                  windowGlow={h.win} size={size} spots={h.spots} hopper={h.hopper}
                   doorOpen hasWindow
                 />
-              </div>
+              </button>
             </div>
           );
         })}
@@ -746,8 +835,8 @@ export default function App() {
         </div>
       </div>
 
-      {/* ── Ambient fairies ── */}
-      <div className="pointer-events-none absolute inset-0">
+      {/* ── Ambient fairies (decorative, masquees sur petit ecran) ── */}
+      <div className="pointer-events-none absolute inset-0 hidden sm:block">
         {[
           {l:"15%",t:"50%",g:"#fcd34d",s:0.75,d:"-4s",dur:"16s"},
           {l:"75%",t:"44%",g:"#c084fc",s:0.7, d:"-9s",dur:"19s"},
@@ -786,82 +875,73 @@ export default function App() {
         ))}
       </div>
 
-      {/* ── Title ── */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center pt-4 text-center px-4">
-        <p className="mb-1 text-[10px] uppercase tracking-[0.5em] text-yellow-200/65"
-          style={{fontFamily:"'Cormorant Garamond', serif"}}>
-          ✦ Le Conte du ✦
-        </p>
-        <h1 className="text-4xl font-bold tracking-tight text-yellow-100 drop-shadow-[0_4px_24px_rgba(252,211,77,0.45)] sm:text-5xl md:text-6xl"
-          style={{
-            fontFamily:"'Cormorant Garamond', serif",
-            textShadow: isNight
-              ? "0 0 60px rgba(252,211,77,0.2), 0 2px 4px rgba(0,0,0,0.8)"
-              : "0 2px 12px rgba(80,40,10,0.35)",
-          }}>
-          Val Susurrant
-        </h1>
-        <p className="mt-1 text-sm italic text-emerald-100/70 sm:text-base"
-          style={{fontFamily:"'Cormorant Garamond', serif"}}>
-          Le village champignon des fées
-        </p>
-        <div className="mt-2 h-px w-48 bg-gradient-to-r from-transparent via-yellow-200/35 to-transparent"/>
-        <div className="mt-3">
-          <LoreTicker/>
-        </div>
-      </div>
-
-      {/* ── HUD top-left (stats) ── */}
-      <div className="absolute left-3 top-3 flex flex-col gap-2 z-20">
-        <div className="rounded-2xl border border-white/15 bg-black/50 px-3 py-2.5 backdrop-blur-md text-xs text-yellow-100"
-          style={{fontFamily:"'Cormorant Garamond', serif"}}>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-base">🧚</span>
-            <span>Fées : <strong className="text-yellow-300">{foundCount}</strong> / {HIDDEN_FAIRIES.length}</span>
-          </div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-base">✨</span>
-            <span>Lucioles : <strong className="text-yellow-300">{collected}</strong></span>
-          </div>
-          <div className="mt-1.5 flex gap-1.5">
-            <button onClick={resetAll}
-              className="flex-1 rounded-full border border-white/20 bg-white/10 py-1 text-[10px] tracking-wide hover:bg-white/20 transition">
-              ⟳ Renouveler
-            </button>
-            <button onClick={handleNightToggle}
-              className="flex-1 rounded-full border border-white/20 bg-white/10 py-1 text-[10px] tracking-wide hover:bg-white/20 transition">
-              {isNight?"☀️ Jour":"🌙 Nuit"}
-            </button>
-          </div>
-        </div>
-        {/* Hint */}
-        {foundCount < HIDDEN_FAIRIES.length && (
-          <div className="rounded-xl border border-white/12 bg-black/45 px-3 py-2 text-[10px] text-emerald-100/70 backdrop-blur-md max-w-[160px] leading-4"
+      {/* ── Barre de jeu : compteurs et son ── */}
+      <div className="pointer-events-none relative z-20 flex w-full flex-col items-center px-2 pt-2 sm:px-3 sm:pt-3">
+        <div className="pointer-events-auto flex w-full items-start justify-between gap-2">
+          <div className="rounded-2xl border border-white/15 bg-black/50 px-2.5 py-2 text-[11px] text-yellow-100 backdrop-blur-md sm:px-3 sm:py-2.5 sm:text-xs"
             style={{fontFamily:"'Cormorant Garamond', serif"}}>
-            🔍 Cherche les {HIDDEN_FAIRIES.length - foundCount} fée{HIDDEN_FAIRIES.length - foundCount > 1 ? "s" : ""} cachée{HIDDEN_FAIRIES.length - foundCount > 1 ? "s" : ""} qui pulsent dans le ciel…
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-base">🧚</span>
+              <span>Fées : <strong className="text-yellow-300">{foundCount}</strong> / {HIDDEN_FAIRIES.length}</span>
+            </div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-base">✨</span>
+              <span>Lucioles : <strong className="text-yellow-300">{collected}</strong></span>
+            </div>
+            <div className="mt-1.5 flex gap-1.5">
+              <button onClick={resetAll}
+                aria-label="Recommencer une partie et effacer la progression"
+                title="Recommencer une partie"
+                className="flex-1 rounded-full border border-white/20 bg-white/10 px-2 py-1 text-[10px] tracking-wide hover:bg-white/20 transition">
+                ⟳<span className="hidden sm:inline"> Recommencer</span>
+              </button>
+              <button onClick={handleNightToggle}
+                aria-label={isNight ? "Passer au jour" : "Passer à la nuit"}
+                className="flex-1 rounded-full border border-white/20 bg-white/10 px-2 py-1 text-[10px] tracking-wide hover:bg-white/20 transition">
+                {isNight?"☀️ Jour":"🌙 Nuit"}
+              </button>
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* ── HUD top-right (audio) ── */}
-      <div className="absolute right-3 top-3 z-20">
-        <AudioPanel
-          audioOn={audioOn} musicOn={audio.musicOn} sfxOn={audio.sfxOn}
-          onToggleAudio={handleToggleAudio}
-          onToggleMusic={handleToggleMusic}
-          onToggleSfx={handleToggleSfx}
-          vol={vol} onVol={v=>{ setVol(v); audio.setMasterVol(v); }}
-        />
-      </div>
-
-      {/* ── No audio nudge ── */}
-      {!audioOn && (
-        <div className="pointer-events-none absolute bottom-[42%] left-1/2 -translate-x-1/2 z-10
-          rounded-full border border-yellow-200/25 bg-black/55 px-5 py-2 text-xs text-yellow-100/85 backdrop-blur whitespace-nowrap"
-          style={{fontFamily:"'Cormorant Garamond', serif"}}>
-          🎧 Active le <strong>Son</strong> pour éveiller la forêt enchantée
+          <AudioPanel
+            audioOn={audioOn} musicOn={audio.musicOn} sfxOn={audio.sfxOn}
+            onToggleAudio={handleToggleAudio}
+            onToggleMusic={handleToggleMusic}
+            onToggleSfx={handleToggleSfx}
+            vol={vol} onVol={v=>{ setVol(v); audio.setMasterVol(v); }}
+          />
         </div>
-      )}
+
+        {/* ── Title ── */}
+        <div className="mt-2 flex flex-col items-center px-1 text-center">
+          <p className="mb-1 text-[10px] uppercase tracking-[0.5em] text-yellow-200/65"
+            style={{fontFamily:"'Cormorant Garamond', serif"}}>
+            ✦ Le Conte du ✦
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-yellow-100 drop-shadow-[0_4px_24px_rgba(252,211,77,0.45)] sm:text-5xl md:text-6xl"
+            style={{
+              fontFamily:"'Cormorant Garamond', serif",
+              textShadow: isNight
+                ? "0 0 60px rgba(252,211,77,0.2), 0 2px 4px rgba(0,0,0,0.8)"
+                : "0 2px 12px rgba(80,40,10,0.35)",
+            }}>
+            Val Susurrant
+          </h1>
+          <p className="mt-1 text-xs italic text-emerald-100/70 sm:text-base"
+            style={{fontFamily:"'Cormorant Garamond', serif"}}>
+            Le village champignon des fées
+          </p>
+          <div className="mt-2 h-px w-48 bg-gradient-to-r from-transparent via-yellow-200/35 to-transparent"/>
+          <div className="mt-2 hidden sm:block">
+            <LoreTicker/>
+          </div>
+          <p className="mt-1 max-w-[19rem] text-[11px] leading-4 text-emerald-100/75 sm:max-w-lg sm:text-xs"
+            style={{fontFamily:"'Cormorant Garamond', serif"}}>
+            {foundCount < HIDDEN_FAIRIES.length
+              ? `🔍 Touche les ${HIDDEN_FAIRIES.length - foundCount} fée${HIDDEN_FAIRIES.length - foundCount > 1 ? "s" : ""} cachée${HIDDEN_FAIRIES.length - foundCount > 1 ? "s" : ""} qui pulsent dans le ciel`
+              : "🌟 Les cinq gardiennes sont réveillées, la progression est gardée"}
+          </p>
+        </div>
+      </div>
 
       {/* ── Modals ── */}
       {foundFairy && (
@@ -878,16 +958,20 @@ export default function App() {
       </div>
 
       {/* ── Credits ── */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pb-3 pt-10 flex flex-col items-center gap-0.5 text-center">
-        <p className="flex items-center gap-2 text-[11px] tracking-wide text-yellow-100/80"
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent pb-2 pt-10 flex flex-col items-center gap-0.5 text-center">
+        <p className="flex items-center gap-1.5 text-[11px] tracking-wide text-yellow-100/85"
           style={{fontFamily:"'Cormorant Garamond', serif"}}>
           ✦ Créé par{" "}
-          <span className="font-bold text-yellow-200">Hylst — Geoffroy</span>
+          <span className="font-bold text-yellow-200">Geoffroy Streit (Hylst)</span>
           {" "}✦
         </p>
-        <p className="text-[10px] italic text-emerald-100/55"
+        <p className="text-[10px] italic text-emerald-100/60"
           style={{fontFamily:"'Cormorant Garamond', serif"}}>
-          avec l'aide bienveillante d'une intelligence artificielle
+          avec l'aide d'une intelligence artificielle
+        </p>
+        <p className="text-[10px] text-emerald-100/55"
+          style={{fontFamily:"'Cormorant Garamond', serif"}}>
+          Graphismes générés par IA
         </p>
       </div>
     </div>

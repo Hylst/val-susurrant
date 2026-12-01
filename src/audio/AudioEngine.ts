@@ -1,5 +1,5 @@
 /**
- * Moteur audio procédural — Synthèse additive + granulaire
+ * Moteur audio procédural - Synthèse additive + granulaire
  * Génère musique celtique & ambiance forestière sans fichiers externes.
  */
 

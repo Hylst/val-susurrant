@@ -2,7 +2,7 @@
 
 type Star = { x: number; y: number; r: number; delay: number; bright: number };
 
-// Stable starfield — generated once outside the component
+// Stable starfield - generated once outside the component
 const STARS: Star[] = Array.from({ length: 140 }, () => ({
   x: Math.random() * 100,
   y: Math.random() * 62,
